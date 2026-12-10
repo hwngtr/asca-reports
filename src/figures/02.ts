@@ -48,51 +48,74 @@ const architectureFigure: FigureSpec = {
   height: (w) => (w < 560 ? 540 : 460),
   draw: (g, _params, frame) => {
     const w = g.w
-    const tee = { x: 14, y: 150, w: w * 0.2, h: 52 }
-    const exch = { x: w * 0.38, y: 150, w: w * 0.26, h: 52 }
-    const contract = { x: w * 0.74, y: 150, w: w * 0.24, h: 52 }
-    const user = { x: w * 0.44, y: g.h - 110, w: w * 0.2, h: 52 }
-    const labelBox = (b: { x: number; y: number; w: number; h: number }, lines: ReadonlyArray<string>): void => {
+    /* Anchored geometry: every arrow endpoint is derived from the box or
+       chain block it must touch, so shafts land on edges at any width.
+       Chain block centres sit on a regular grid over the exchange and
+       contract centres; the contract is centred exactly under block 4,
+       which is what 3.1 points at. */
+    const exchCx = w * 0.42
+    const spacing = w * 0.11
+    const contractCx = exchCx + spacing * 3
+    const userCx = w * 0.54
+    const chainY = 40
+    const chainBottom = chainY + 22
+    const centers = [0, 1, 2, 3, 4, 5].map((i) => exchCx + (i - 1) * spacing)
+    const tee = { x: 14, y: 150, w: w < 560 ? Math.max(48, w * 0.15) : Math.max(56, w * 0.18), h: 52 }
+    const exchW = w < 560 ? w * 0.3 : w * 0.26
+    const exch = { x: exchCx - exchW / 2, y: 150, w: exchW, h: 52 }
+    const contract = { x: contractCx - w * 0.12, y: 150, w: w * 0.24, h: 52 }
+    const user = { x: userCx - w * 0.1, y: g.h - 110, w: w * 0.2, h: 52 }
+    const top = exch.y
+    const bot = exch.y + exch.h
+    const labelBox = (
+      b: { x: number; y: number; w: number; h: number },
+      lines: ReadonlyArray<string>,
+      size: number = Plot.SIZE.label,
+    ): void => {
       box(g, b.x, b.y, b.w, b.h, Plot.COLOR.ink)
       lines.forEach((line, i) => {
-        serif(g, line, b.x + b.w / 2, b.y + b.h / 2 + (i - (lines.length - 1) / 2) * 18, 'center', Plot.COLOR.ink, Plot.SIZE.label, 600)
+        serif(g, line, b.x + b.w / 2, b.y + b.h / 2 + (i - (lines.length - 1) / 2) * 18, 'center', Plot.COLOR.ink, size, 600)
       })
     }
-    /* Chain blocks across the top. */
+    /* Chain blocks across the top, centred on the anchor grid above. */
     serif(g, 'Local business chain', w / 2, 24, 'center', Plot.COLOR.muted, Plot.SIZE.tick, 600)
-    const blocks = 6
-    const bw = Math.min(64, (w - 40) / blocks)
-    const bx0 = (w - blocks * (bw + 8) + 8) / 2
-    for (let i = 0; i < blocks; i++) {
-      box(g, bx0 + i * (bw + 8), 40, bw, 22, Plot.COLOR.ink)
-      box(g, bx0 + i * (bw + 8) + bw / 2 - 7, 47, 14, 8, Plot.COLOR.muted)
-    }
+    const bw = Math.max(24, Math.min(64, spacing - 12))
+    centers.forEach((c) => {
+      box(g, c - bw / 2, chainY, bw, 22, Plot.COLOR.ink)
+      box(g, c - 7, chainY + 7, 14, 8, Plot.COLOR.muted)
+    })
     labelBox(tee, ['TEE'])
-    labelBox(exch, ['Regional equity', 'exchange'])
+    labelBox(exch, ['Regional equity', 'exchange'], w < 560 ? Plot.SIZE.tick : Plot.SIZE.label)
     labelBox(contract, ['Business', 'contract'])
     labelBox(user, ['User'])
-    const cx = (b: { x: number; w: number }): number => b.x + b.w / 2
+    /* Flow 2 (invoke) and 3.2 (result return) run as a parallel pair
+       between the user top edge and the contract bottom edge. */
+    const invoke = { x0: userCx + user.w * 0.3, y0: user.y, x1: contractCx - contract.w * 0.32, y1: bot }
+    const result = { x0: contractCx + contract.w * 0.32, y0: bot, x1: userCx + user.w * 0.48, y1: user.y }
     const segs: ReadonlyArray<Seg> = [
-      { x0: cx(user) - 24, y0: user.y, x1: cx(exch) - 30, y1: exch.y + exch.h, stage: 0 },
-      { x0: cx(exch) + 16, y0: exch.y, x1: cx(exch) + 16, y1: 62, stage: 0 },
-      { x0: cx(exch) + 34, y0: exch.y + exch.h, x1: cx(user) + 34, y1: user.y, stage: 1 },
-      { x0: exch.x, y0: exch.y + 26, x1: tee.x + tee.w, y1: tee.y + 26, stage: 1 },
-      { x0: cx(user) + 52, y0: user.y, x1: cx(contract) - 24, y1: contract.y + contract.h, stage: 2 },
-      { x0: cx(contract) - 20, y0: contract.y, x1: cx(contract) - 20, y1: 62, stage: 3 },
-      { x0: cx(exch) + 52, y0: exch.y, x1: cx(exch) + 52, y1: 62, stage: 4 },
-      { x0: cx(exch) - 44, y0: exch.y, x1: cx(exch) - 44, y1: 62, stage: 5 },
+      { x0: userCx - user.w * 0.15, y0: user.y, x1: exchCx - exch.w * 0.18, y1: bot, stage: 0 },
+      { x0: centers[1]!, y0: top, x1: centers[1]!, y1: chainBottom, stage: 0 },
+      { x0: exchCx + exch.w * 0.17, y0: bot, x1: userCx + user.w * 0.17, y1: user.y, stage: 1 },
+      { x0: exch.x, y0: top + 26, x1: tee.x + tee.w, y1: tee.y + 26, stage: 1 },
+      { x0: invoke.x0, y0: invoke.y0, x1: invoke.x1, y1: invoke.y1, stage: 2 },
+      { x0: contractCx, y0: top, x1: centers[4]!, y1: chainBottom, stage: 3 },
+      { x0: result.x0, y0: result.y0, x1: result.x1, y1: result.y1, stage: 3 },
+      { x0: centers[2]!, y0: top, x1: centers[2]!, y1: chainBottom, stage: 4 },
+      { x0: centers[0]!, y0: top, x1: centers[0]!, y1: chainBottom, stage: 5 },
     ]
     /* Short numeric badges only (paper Fig. 1 numbering). The storyboard
        caption names each flow; long labels collide with the arrows. */
+    const midY = (bot + user.y) / 2
     const flowLabels: ReadonlyArray<Readonly<{ text: string; x: number; y: number; stage: number; align: 'left' | 'right' | 'center' }>> = [
-      { text: '1.1', x: cx(user) - 44, y: (user.y + exch.y + exch.h) / 2, stage: 0, align: 'right' },
-      { text: '1.2', x: cx(exch) + 8, y: 106, stage: 0, align: 'right' },
-      { text: '1.3', x: cx(exch) + 48, y: (exch.y + exch.h + user.y) / 2, stage: 1, align: 'left' },
-      { text: '1.4', x: tee.x + tee.w + 10, y: tee.y + 14, stage: 1, align: 'left' },
-      { text: '2', x: (cx(user) + 52 + cx(contract) - 24) / 2, y: (user.y + contract.y + contract.h) / 2 - 14, stage: 2, align: 'center' },
-      { text: '3.1', x: cx(contract) - 30, y: 106, stage: 3, align: 'right' },
-      { text: '4', x: cx(exch) + 62, y: 132, stage: 4, align: 'left' },
-      { text: '5', x: cx(exch) - 54, y: 132, stage: 5, align: 'right' },
+      { text: '1.1', x: (userCx - user.w * 0.15 + (exchCx - exch.w * 0.18)) / 2 - 10, y: midY, stage: 0, align: 'right' },
+      { text: '1.2', x: centers[1]! - 8, y: 100, stage: 0, align: 'right' },
+      { text: '1.3', x: (exchCx + exch.w * 0.17 + (userCx + user.w * 0.17)) / 2 + 10, y: midY, stage: 1, align: 'left' },
+      { text: '1.4', x: (tee.x + tee.w + exch.x) / 2, y: tee.y + 14, stage: 1, align: 'center' },
+      { text: '2', x: (invoke.x0 + invoke.x1) / 2 - 14, y: (invoke.y0 + invoke.y1) / 2 - 16, stage: 2, align: 'center' },
+      { text: '3.1', x: contractCx - 8, y: 106, stage: 3, align: 'right' },
+      { text: '3.2', x: (result.x0 + result.x1) / 2 + 16, y: (result.y0 + result.y1) / 2 + 14, stage: 3, align: 'left' },
+      { text: '4', x: centers[2]! + 8, y: 106, stage: 4, align: 'left' },
+      { text: '5', x: centers[0]! - 8, y: 122, stage: 5, align: 'right' },
     ]
     segs.forEach((s) => {
       if (frame.index >= s.stage) arrow(g, s.x0, s.y0, s.x1, s.y1, Plot.COLOR.ink)
