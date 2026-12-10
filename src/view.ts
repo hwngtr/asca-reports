@@ -132,11 +132,13 @@ const notFoundView = (slug: string, h: HtmlBuilder<Message>): Html =>
 
 const articleView = (article: Article, h: HtmlBuilder<Message>): Html => {
   const figures = figureCount(article)
+  const counted = (n: number, one: string, many: string): string =>
+    `${n} ${n === 1 ? one : many}`
   const meta = [
     `Report ${numeral(articleNumber(article))}`,
     `${article.readMinutes} min read`,
-    `${article.sections.length} sections`,
-    ...(figures > 0 ? [`${figures} figures`] : []),
+    counted(article.sections.length, 'section', 'sections'),
+    ...(figures > 0 ? [counted(figures, 'figure', 'figures')] : []),
   ]
 
   return h.article(

@@ -104,6 +104,8 @@ export class FigureViewElement extends HTMLElement {
   #ambientLastPaint = 0
   #ambientVisible = false
   #ambientObserver: IntersectionObserver | null = null
+  #captionObserver: ResizeObserver | null = null
+  #lastCaptionWidth = 0
   #motionQuery: MediaQueryList | null = null
   #dipTimer = 0
 
@@ -163,6 +165,9 @@ export class FigureViewElement extends HTMLElement {
     this.#motionQuery = null
     this.#ambientObserver?.disconnect()
     this.#ambientObserver = null
+    this.#captionObserver?.disconnect()
+    this.#captionObserver = null
+    this.#lastCaptionWidth = 0
     this.#stopAmbientLoop()
     this.#ambientVisible = false
     window.clearTimeout(this.#dipTimer)
@@ -183,6 +188,9 @@ export class FigureViewElement extends HTMLElement {
     this.#mountedId = this.#figureId
     this.#frame = 0
     this.#cancelMotion()
+    this.#captionObserver?.disconnect()
+    this.#captionObserver = null
+    this.#lastCaptionWidth = 0
 
     const controls = document.createElement('div')
     controls.className = 'figure-controls'
@@ -259,6 +267,38 @@ export class FigureViewElement extends HTMLElement {
         }
       })
       this.#syncStory(frames ?? [], count, caption, previous, next)
+
+      /* Reserve the tallest frame caption's height. Captions wrap to
+         different line counts per frame, and without a reservation the
+         content below the figure jumps on every step. Measured per
+         figure at the live width, refit on resize and once fonts land. */
+      const el = caption
+      const frameList = frames ?? []
+      const fitCaption = (): void => {
+        if (!el || frameList.length === 0) return
+        const width = this.clientWidth
+        if (width === 0 || width === this.#lastCaptionWidth) return
+        this.#lastCaptionWidth = width
+        el.style.minHeight = ''
+        let max = 0
+        for (const frame of frameList) {
+          el.textContent = frame.caption
+          max = Math.max(max, el.offsetHeight)
+        }
+        el.style.minHeight = `${max}px`
+        this.#syncStory(frameList, count, el, previous, next)
+      }
+      fitCaption()
+      if (typeof ResizeObserver !== 'undefined') {
+        this.#captionObserver = new ResizeObserver(() => fitCaption())
+        this.#captionObserver.observe(this)
+      }
+      if (typeof document !== 'undefined' && document.fonts) {
+        void document.fonts.ready.then(() => {
+          this.#lastCaptionWidth = 0
+          if (this.isConnected) fitCaption()
+        })
+      }
     }
 
     const frameState = () => {
@@ -336,7 +376,7 @@ export class FigureViewElement extends HTMLElement {
       this.#figure?.redraw()
       return
     }
-    const duration = 350
+    const duration = 300
     const start = performance.now()
     let lastDrawnT = Number.NaN
     const tick = (now: number) => {

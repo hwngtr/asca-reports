@@ -49,6 +49,8 @@ export const ScrollToTop = Command.define('ScrollToTop', {
    other effect: flip the attribute, store the choice, retarget the browser
    chrome colour, and tell any mounted figures to repaint in the other
    palette. */
+let flipTimer = 0
+
 export const SetTheme = Command.define('SetTheme', {
   args: { theme: Schema.Literals(['dark', 'light']) },
   messages: [Message.CompletedSetTheme],
@@ -82,8 +84,13 @@ export const SetTheme = Command.define('SetTheme', {
             ],
             { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
           )
-          window.setTimeout(flip, 100)
+          /* A second toggle inside the dip window supersedes the pending
+             flip; without clearing, the stale timer would flash the
+             previous theme for a frame before the new one lands. */
+          window.clearTimeout(flipTimer)
+          flipTimer = window.setTimeout(flip, 100)
         } else {
+          window.clearTimeout(flipTimer)
           flip()
         }
       }),

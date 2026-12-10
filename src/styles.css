@@ -189,7 +189,7 @@ figure {
 
 .main {
   flex: 1;
-  padding-block: clamp(2.5rem, 6vw, 5rem) 5rem;
+  padding-block: clamp(2.5rem, 6vw, 5rem) calc(5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .main:focus-visible {
@@ -246,6 +246,14 @@ figure {
 
 }
 
+.wordmark:active {
+  color: var(--accent);
+}
+
+.back-link:active {
+  color: var(--ink);
+}
+
 /* Index */
 
 .index-header {
@@ -287,6 +295,11 @@ figure {
   align-items: baseline;
   padding: 1.2rem 0 1.35rem;
   text-decoration: none;
+  transition: background 120ms var(--ease);
+}
+
+.index-link:active {
+  background: var(--surface);
 }
 
 .index-number {
@@ -395,7 +408,10 @@ figure {
 .section-title,
 .figure-caption,
 .formula-caption,
-.article-abstract p {
+.article-abstract p,
+.prose,
+.callout-title,
+.callout-text {
   overflow-wrap: anywhere;
 }
 
@@ -551,6 +567,7 @@ katex-math {
 .math-display katex-math {
   overflow-x: auto;
   overflow-y: hidden;
+  overscroll-behavior-x: contain;
   white-space: nowrap;
   scrollbar-width: none;
 }
@@ -689,7 +706,11 @@ html[data-theme='dark'] .figure-canvas.fig-dip {
   transition: background 120ms var(--ease);
 }
 
-.figure-control input[type='range']:hover::-webkit-slider-thumb,
+@media (hover: hover) and (pointer: fine) {
+  .figure-control input[type='range']:hover::-webkit-slider-thumb {
+    background: var(--accent);
+  }
+}
 .figure-control input[type='range']:active::-webkit-slider-thumb {
   background: var(--accent);
 }
@@ -735,6 +756,9 @@ html[data-theme='dark'] .figure-canvas.fig-dip {
 
 .figure-control-radio label {
   position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -882,6 +906,11 @@ html[data-theme='dark'] .figure-canvas.fig-dip {
 
 .next-report-title {
   font-weight: 600;
+  transition: color 120ms var(--ease);
+}
+
+.next-report:active .next-report-title {
+  color: var(--accent);
 }
 
 .next-report-arrow {
@@ -1126,6 +1155,12 @@ report-filters {
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
+  transition: transform 100ms var(--ease);
+}
+
+.rfl-clear:active,
+.rfl-drawer-clear:active {
+  transform: scale(0.97);
 }
 
 .rfl-mobile-row {
@@ -1311,6 +1346,7 @@ report-filters {
   font-size: var(--text-small);
   color: var(--muted);
   cursor: pointer;
+  transition: transform 100ms var(--ease);
 }
 
 .rfl-drawer-clear:disabled {
@@ -1417,14 +1453,6 @@ button,
   }
 }
 
-/* Filtered index items fade back in instead of teleporting (opacity only;
-   @starting-style fires on the display:none -> shown transition). */
-.index-item {
-  transition: opacity 150ms var(--ease);
-}
-
-@starting-style {
-  .index-item {
-    opacity: 0;
-  }
-}
+/* Filtered index items reappear instantly: filtering is a high-frequency
+   keystroke-driven action, so a fade-in entrance would ghost on every
+   character. No entrance animation on the list. */
