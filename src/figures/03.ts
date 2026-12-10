@@ -3,7 +3,7 @@
    the Verify and Supervise algorithms (Eq. 3.27) in exponent form. */
 
 import { Plot } from './kernel'
-import { box, claimStrip, eqRow, hline, mono, numParam, serif } from './plate'
+import { box, claimStrip, eqRow, hline, mathText, mono, numParam, serif } from './plate'
 import { computeAsca, computeNizk, invQ, modQ, valQ, type AscaParams } from './asca-math'
 import { paramsFrom, simControls } from './02'
 import type { FigureCanvas, FigureSpec } from './types'
@@ -43,7 +43,7 @@ const nizkFigure: FigureSpec = {
     claimStrip(g, 'Prover commits, verifier rebuilds', 'fixed keys u3 v5 γ4 k6 msk7')
     let y = 78
     const header = (text: string): void => {
-      mono(g, text, 16, y, 'left', Plot.COLOR.muted)
+      mathText(g, text, 16, y, 'left', Plot.COLOR.muted)
       y += 8
       hline(g, 16, g.w - 16, y + 4)
       y += 20
@@ -60,13 +60,13 @@ const nizkFigure: FigureSpec = {
     if (frame.index >= 1) {
       y += 6
       header('CHALLENGE + RESPONSES')
-      mono(g, `c = H_toy(Pu,R1,R2,T1,T2,T3,A1-A4) = ${n.challenge} mod 11`, 16, y, 'left', Plot.COLOR.muted)
+      mathText(g, `c = H_toy(Pu,R1,R2,T1,T2,T3,A1-A4) = ${n.challenge} mod 11`, 16, y, 'left', Plot.COLOR.muted)
       y += 28
-      eqRow(g, y, g.w, 'sα', `rα + c/α`, `${n.sAlpha}`)
+      eqRow(g, y, g.w, 's_α', `r_α + c/α`, `${n.sAlpha}`)
       y += 28
-      eqRow(g, y, g.w, 'sβ', `rβ + c·β`, `${n.sBeta}`)
+      eqRow(g, y, g.w, 's_β', `r_β + c·β`, `${n.sBeta}`)
       y += 28
-      eqRow(g, y, g.w, 'sμ', `rμ + c·μ, μ=${v.mu}`, `${n.sMu}`)
+      eqRow(g, y, g.w, 's_μ', `r_μ + c·μ, μ=${v.mu}`, `${n.sMu}`)
       y += 34
     }
     if (frame.index >= 2) {
@@ -88,7 +88,7 @@ const nizkFigure: FigureSpec = {
         ok ? Plot.COLOR.reference : Plot.COLOR.counter,
         Plot.SIZE.label, 600,
       )
-      serif(g, 'π = (c, sα, sβ, sμ). α, β, μ and k stay with the prover.', 16, y + 26, 'left', Plot.COLOR.muted, Plot.SIZE.tick)
+      mathText(g, 'π = (c, s_α, s_β, s_μ). α, β, μ and k stay with the prover.', 16, y + 26, 'left', Plot.COLOR.muted, Plot.SIZE.tick, Plot.SERIF)
     }
   },
 }
@@ -112,7 +112,7 @@ const openingFigure: FigureSpec = {
     claimStrip(g, 'Two checks, one opening', 'pairing in exponent form')
     let y = 80
     const header = (text: string): void => {
-      mono(g, text, 16, y, 'left', Plot.COLOR.muted)
+      mathText(g, text, 16, y, 'left', Plot.COLOR.muted)
       y += 8
       hline(g, 16, g.w - 16, y + 4)
       y += 20
@@ -142,9 +142,9 @@ const openingFigure: FigureSpec = {
     }
     if (frame.index >= 2) {
       header('WHY THE MASK CANCELS')
-      mono(g, `T1^v exponent  = uv/α = ${modQ(p.v * v.T1)}`, 16, y, 'left', Plot.COLOR.muted)
+      mathText(g, `T1^v exponent  = uv/α = ${modQ(p.v * v.T1)}`, 16, y, 'left', Plot.COLOR.muted)
       y += 26
-      mono(g, `T2^u exponent  = uvβ = ${modQ(p.u * v.T2)}`, 16, y, 'left', Plot.COLOR.muted)
+      mathText(g, `T2^u exponent  = uvβ = ${modQ(p.u * v.T2)}`, 16, y, 'left', Plot.COLOR.muted)
       y += 26
       mono(g, `T3 exponent    = K + uv(1/α+β) = ${v.T3}`, 16, y, 'left', Plot.COLOR.muted)
       y += 26

@@ -3,7 +3,7 @@
    bilinearity e(P1^a, P2^b) = e(P1, P2)^{ab}. */
 
 import { Plot } from './kernel'
-import { box, claimStrip, eqRow, hline, mono, numParam, serif } from './plate'
+import { box, claimStrip, eqRow, hline, mathText, mono, numParam, serif } from './plate'
 import { computeFiatShamir, modQ, valQ } from './asca-math'
 import type { FigureSpec } from './types'
 
@@ -131,8 +131,8 @@ const bilinearKeysFigure: FigureSpec = {
     rows.forEach((row) => {
       if (frame.index < row.stage) return
       serif(g, row.name, rowsX, y, 'left', Plot.COLOR.ink, Plot.SIZE.label, 600)
-      mono(g, row.expr, rowsX + 44, y, 'left', Plot.COLOR.muted)
-      mono(g, row.result, g.w - 16, y, 'right')
+      mathText(g, row.expr, rowsX + 44, y, 'left', Plot.COLOR.muted)
+      mathText(g, row.result, g.w - 16, y, 'right')
       y += 34
     })
     if (frame.index >= 3) {

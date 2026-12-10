@@ -2,7 +2,7 @@
    ASCA credential simulator built on the toy group in asca-math.ts. */
 
 import { Plot } from './kernel'
-import { arrow, box, claimStrip, eqRow, hline, mono, numParam, serif } from './plate'
+import { arrow, box, claimStrip, eqRow, hline, mathText, mono, numParam, serif } from './plate'
 import { computeAsca, invQ, modQ, valQ, type AscaParams } from './asca-math'
 import type { FigureCanvas, FigureSpec } from './types'
 
@@ -185,8 +185,8 @@ const simulatorFigure: FigureSpec = {
       mono(g, `k+γ = ${denom} mod 11`, 16, y, 'left', Plot.COLOR.muted)
       y += 30
       if (!v.valid) {
-        serif(g, 'K = Pu^{1/(k+γ)} is undefined here: k+γ = 0 mod 11.', 16, y + 6, 'left', Plot.COLOR.counter, Plot.SIZE.label, 600)
-        serif(g, 'Move k or γ. In BLS12-381 this toy-only collision has probability ~2^-255.', 16, y + 32, 'left', Plot.COLOR.muted, Plot.SIZE.tick)
+        mathText(g, 'K = Pu^{1/(k+γ)} is undefined here: k+γ = 0 mod 11.', 16, y + 6, 'left', Plot.COLOR.counter, Plot.SIZE.label, Plot.SERIF, 600)
+        mathText(g, 'Move k or γ. In BLS12-381 this toy-only collision has probability ~2^-255.', 16, y + 32, 'left', Plot.COLOR.muted, Plot.SIZE.tick, Plot.SERIF)
         return
       }
       row('K', `Pu^{1/${denom}}`, v.K)
