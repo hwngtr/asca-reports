@@ -2,18 +2,18 @@ import { Block, type Article } from './types'
 
 export const verificationArticle: Article = {
   slug: '03-verification-opening-revocation',
-  title: 'Verification, opening and revocation: checking a proof you cannot see into',
-  subtitle: 'One pairing equality binds K to γ; four rebuilt commitments bind the proof; one division opens K.',
+  title: 'Verify, open, and revoke a credential',
+  subtitle: 'The pairing tests the token relation. The proof binds the credential. Opening recovers K and identifies the user.',
   abstract:
-    'Verify runs inside the business contract with only public parameters. It refuses a reused credential, checks that Pu sits on the contract allow-list, tests the pairing equality e(R1, Y) = e(R2, P2), and rebuilds the four Fiat-Shamir commitments from the proof responses. Supervise then divides T3 by T1^v·T2^u to recover K and look the user up in the TEE, and revocation takes effect by deleting Pu from the allow-list. This report expands each cancellation in public, drives the proof in a live prover-verifier simulator, and marks where the printed algorithms leave gaps: the proof statement, the unused revocation list, and a credential that binds no message.',
-  readMinutes: 11,
+    'The contract verifies replay, allow-list membership, a pairing equality, and a Fiat-Shamir proof. Supervise opens the credential with $u$ and $v$. Revocation removes $P_u$ from the contract’s allow-list. This report derives each gate and notes gaps in the printed algorithms.',
+  readMinutes: 6,
   sections: [
     {
       id: 'verify-gates',
       title: 'Verify as four gates: replay, allow-list, pairing, proof',
       blocks: [
         Block.Paragraph({
-          text: 'The contract receives $CALL$ and works through gates in order (paper Section 3.3). Gate 1 refuses a $CALL$ already recorded as used. Gate 2 checks $P_u \\in SCList_i$ for the invoked contract; failure terminates the call immediately. Gate 3 is the pairing equality $e(R_1, Y) = e(R_2, P_2)$. Gate 4 rebuilds the proof commitments and compares their hash. The simulator figures below expand gates 3 and 4; gates 1 and 2 are list operations, and Report 04 asks whether they are strong enough.',
+          text: 'Verify applies four gates (Section 3.3). It rejects a reused $CALL$, enforces $P_u \\in SCList_i$, tests $e(R_1,Y)=e(R_2,P_2)$, then rebuilds the proof commitments. The figures derive gates 3 and 4. Report 04 discusses the allow-list requirements.',
         }),
       ],
     },
@@ -22,14 +22,14 @@ export const verificationArticle: Article = {
       title: 'Why the pairing equality holds, and what it proves',
       blocks: [
         Block.Paragraph({
-          text: 'Write every element as a power of $P_1$ and let exponents do the work. From Report 02, $R_1$ has exponent $\\alpha \\cdot msk/(k+\\gamma)$ and $R_2$ has exponent $\\alpha\\gamma \\cdot msk/(k+\\gamma)$.',
+          text: 'From Report 02, the exponents of $R_1$ and $R_2$ are $\\alpha msk/(k+\\gamma)$ and $\\alpha\\gamma msk/(k+\\gamma)$.',
         }),
         Block.Math({
           tex: 'e(R_1, Y) = e(P_1, P_2)^{\\gamma \\cdot \\alpha \\cdot msk / (k+\\gamma)} = e(R_2, P_2)',
           display: true,
         }),
         Block.Paragraph({
-          text: 'The equality is a statement about shared structure, not about an identity claim. It certifies that $R_1$ and $R_2$ were built from the same base $P_u$, with the same hidden denominator $(k+\\gamma)$, and that the $\\gamma$ in $Y$ is the $\\gamma$ that survived in $R_2$. A user who invented $R_1$ and $R_2$ without a genuine token would have to guess that shared exponent. Note what the check does not do: it never touches $T_3$, $T_1$ or $T_2$. Binding those elements to the same $\\alpha$ and $\\beta$ is the proof’s job.',
+          text: 'The equality tests whether $R_1$ and $R_2$ share $P_u$ and denominator $(k+\\gamma)$. It also tests whether $Y$ contains the same $\\gamma$ used in $R_2$. The pairing does not bind $T_1$, $T_2$, or $T_3$. The proof binds those values to $R_1$.',
         }),
       ],
     },
@@ -38,27 +38,27 @@ export const verificationArticle: Article = {
       title: 'The NIZK: four commitments, one challenge, three responses',
       blocks: [
         Block.Paragraph({
-          text: 'The prover claims knowledge of $\\alpha$, $\\beta$ and $\\mu = k/\\alpha$ such that the credential elements have the advertised forms. To avoid a notation collision in the paper, where $T_1, T_2, T_3$ name both credential elements and proof commitments, these reports call the commitments $A_1$ to $A_4$ (paper $T_1^\\prime$ to $T_4^\\prime$) and the verifier’s reconstructions $B_1$ to $B_4$ (paper $T_1^{\\prime\\prime}$ to $T_4^{\\prime\\prime}$).',
+          text: 'The prover shows knowledge of $\\alpha$, $\\beta$, and $\\mu=k/\\alpha$. The paper reuses $T_1,T_2,T_3$ for credential elements and proof commitments. Here, $A_1$–$A_4$ name the commitments and $B_1$–$B_4$ name the verifier’s reconstructions.',
         }),
         Block.Math({
           tex: 'A_1 = U^{r_\\alpha},\\; A_2 = V^{r_\\beta},\\; A_3 = R_1^{r_\\alpha} W^{r_\\alpha+r_\\beta},\\; A_4 = R_1^{r_\\mu} R_2^{r_\\alpha}',
           display: true,
         }),
         Block.Paragraph({
-          text: 'The third commitment is the clever one. A naive proof of $T_3 = K \\cdot W^{1/α+β}$ would need $K$ itself inside the commitment, but $K$ is exactly what must stay hidden. Instead the prover uses $R_1 = K^\\alpha$: raising $R_1$ to $r_\\alpha$ contributes the $K$ part in the right proportion once the response $s_\\alpha = r_\\alpha + c/\\alpha$ is used, because $R_1^{1/\\alpha} = K$. The challenge binds everything at once (paper Eq. 3.18), $c = \\mathcal{H}_1(P_u, R_1, R_2, T_1, T_2, T_3, A_1, A_2, A_3, A_4)$, and the responses are $s_\\alpha = r_\\alpha + c/\\alpha$, $s_\\beta = r_\\beta + c\\beta$, $s_\\mu = r_\\mu + c\\mu$ (Eqs. 3.19-3.21). The proof is $\\pi = (c, s_\\alpha, s_\\beta, s_\\mu)$.',
+          text: 'The third commitment hides $K$ by using $R_1=K^\\alpha$. The response $s_\\alpha=r_\\alpha+c/\\alpha$ lets the verifier reconstruct the commitment without seeing $K$. The challenge hashes the credential and all four commitments (Eq. 3.18). The prover sends $\\pi=(c,s_\\alpha,s_\\beta,s_\\mu)$, with responses defined in Eqs. 3.19-3.21.',
         }),
         Block.Figure({
           figureId: 'canvas-nizk',
-          caption: 'The prover-verifier computation with fixed toy keys (vary α, β and the three prover randomisers). Commitments expand first, then the toy challenge and responses, then the four reconstructions the contract computes from π alone. All four must match before the hash comparison of Eq. (3.26) can pass.',
+          caption: 'NIZK proof with fixed toy keys. Change $\\alpha$, $\\beta$, and the prover’s random values. The contract rebuilds all four commitments from $\\pi$ and tests Eq. (3.26).',
           description: 'NIZK simulator: commitments A1-A4, challenge c, responses s alpha s beta s mu, reconstructions B1-B4 equal to the commitments mod 11.',
         }),
         Block.Paragraph({
-          text: 'Each reconstruction cancels for the same reasons as Report 01’s toy proof. $B_1 = U^{s_\\alpha} T_1^{-c}$: the exponent is $u(r_\\alpha + c/\\alpha) - c \\cdot u/\\alpha = u r_\\alpha$, which is $A_1$. $B_3$ is the instructive one, since it must reproduce a commitment built from the hidden $K$: $R_1^{s_\\alpha}$ contributes $R_1^{r_\\alpha} K^c$, the $W$ terms contribute $W^{r_\\alpha+r_\\beta} W^{c/\\alpha + c\\beta}$, and dividing by $T_3^c = K^c W^{c/\\alpha+c\\beta}$ leaves exactly $A_3$. $B_4$ uses $R_2^{1/\\alpha} = K^{-k} P_u$, so $R_2^{c/\\alpha}$ contributes $K^{-ck} P_u^c$ and cancels $R_1^{c\\mu} = K^{ck}$ against the $P_u^{-c}$ factor. Nothing in these cancellations uses $msk$ or $\\gamma$ directly, which is why the proof and the pairing check divide the labour between them.',
+          text: 'For $B_1$, $U^{s_\\alpha}T_1^{-c}$ has exponent $u(r_\\alpha+c/\\alpha)-cu/\\alpha=ur_\\alpha$, which is $A_1$. For $B_3$, $R_1^{c/\\alpha}$ contributes $K^c$, and the $W$ terms contribute the mask. Dividing by $T_3^c$ cancels both, leaving $A_3$. For $B_4$, $R_2^{1/\\alpha}=K^{-k}P_u$ and $R_1^\\mu=K^k$ cancel the $K$ terms. The $P_u^c$ term cancels against $P_u^{-c}$, leaving $A_4$. The pairing equality links the proof to $\\gamma$.',
         }),
         Block.Callout({
           tone: 'Caution',
           title: 'Reading critically: Eq. (3.13) does not state this proof',
-          text: 'The printed statement lists witnesses $\\{\\alpha, \\beta, \\mu\\}$ but then writes relations containing $K$ and $k$, neither of which is a listed witness, and never uses $\\mu$. The proof that Eqs. (3.14)-(3.26) actually implement proves knowledge of $a = 1/\\alpha$, $\\beta$ and $\\mu$ for the relations $T_1 = U^a$, $T_2 = V^\\beta$, $T_3 = R_1^a W^{a+\\beta}$ and $P_u = R_1^\\mu R_2^a$. The last two are where $R_1^a = K$ and $R_2^a R_1^\\mu = P_u$ do the hiding. The algebra is sound; the statement line is not.',
+          text: 'Eq. (3.13) lists $\\alpha$, $\\beta$, and $\\mu$ as witnesses, but its relations use unlisted $K$ and $k$ and do not use $\\mu$. Eqs. (3.14)–(3.26) instead prove knowledge of $a=1/\\alpha$, $\\beta$, and $\\mu$. The algebra matches those equations, not the printed statement.',
         }),
       ],
     },
@@ -74,26 +74,26 @@ export const verificationArticle: Article = {
           display: true,
         }),
         Block.Paragraph({
-          text: 'Exponent arithmetic shows why the mask falls away: $T_1^{\\,v}$ has exponent $uv/\\alpha$ and $T_2^{\\,u}$ has exponent $uv\\beta$, so the denominator is $W^{1/\\alpha+\\beta}$, exactly the factor multiplied into $K$ to form $T_3$. What remains is $K$ itself. The exchange then looks $K$ up in $AuList$, retrieving the stored $authToken$ and the original application $info$. Auditability is therefore a table lookup after one division, performed by the same party that issued the token and holds both $u$ and $v$.',
+          text: 'The denominator has exponent $uv/\\alpha+uv\\beta$, which matches the mask in $T_3$. The division recovers $K$. The exchange looks up $K$ in $AuList$ to retrieve the token and application information.',
         }),
         Block.Figure({
           figureId: 'canvas-pairing-opening',
-          caption: 'Pairing equality, opening and revocation in one exponent ledger (same toy parameters as Report 02). The opening row recovers the K exponent from the credential alone plus (u, v); the last stage shows revocation acting on SCListi, which is the list Verify actually reads.',
+          caption: 'Pairing equality, opening, and revocation with Report 02’s toy parameters. Opening uses $u$ and $v$. Verify reads $SCList_i$ for revocation.',
           description: 'Pairing exponents e(R1,Y) and e(R2,P2) equal, opening division recovering K, and revocation moving Pu out of the allow-list into the public revocation list.',
         }),
       ],
     },
     {
       id: 'revocation',
-      title: 'Revoke: deletion from SCListi does the work; ReList is a record',
+      title: 'Revocation removes Pu from SCListi and records the token in ReList',
       blocks: [
         Block.Paragraph({
-          text: 'AuthRevoke stores the revoked $authToken_1 = (k_1, K_1)$ in the public $ReList$ and removes $P_{u1}$ from $SCList_i$ (paper Section 3.3). The effective mechanism is the removal: gate 2 of Verify fails on the next invocation because $P_u \\notin SCList_i$. The printed Verify algorithm never reads $ReList$, so the public list is evidence of revocation rather than a second gate. Two cautions follow. Publishing $(k_1, K_1)$ puts a formerly private token on-chain; it is useless for new invocations only because the allow-list entry is gone. And because $P_u$ is the same pseudonym across invocations, revocation is total for that user code: there is no per-token or per-contract partial revocation in the printed algorithm beyond choosing separate contracts’ lists.',
+          text: 'AuthRevoke publishes $authToken_1=(k_1,K_1)$ in $ReList$ and removes $P_{u1}$ from $SCList_i$ (Section 3.3). Verify rejects the next call at gate 2. The printed Verify algorithm never reads $ReList$, so that list records revocation but does not enforce it. Publishing the token exposes it on-chain. Removing $P_u$ revokes that user code for the contract.',
         }),
         Block.Callout({
           tone: 'Caution',
           title: 'What the credential does not bind',
-          text: 'Neither $CALL$ nor the Fiat-Shamir hash contains a contract identifier, a message, a timestamp or a nonce. Gate 1 refuses an exact replay of a logged $CALL$, and gate 2 ties $P_u$ to the contract being invoked, but a fresh randomisation by the same user produces a fresh, valid credential for any contract whose list contains $P_u$. Binding invocation intent into $\\pi$ is the first repair Report 04 recommends.',
+          text: 'Neither $CALL$ nor its Fiat-Shamir hash binds a contract, message, timestamp, or nonce. Gate 1 blocks exact replay. Gate 2 enforces $P_u$ membership in the current contract’s list. A freshly randomised credential can still be used with any contract that permits $P_u$. Report 04 recommends binding the call intent into $\\pi$.',
         }),
       ],
     },
